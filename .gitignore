@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+reports/*
+!reports/.gitkeep
+checkpoints/
+config/targets.yaml
+examples/lab_repo/
+*.zip

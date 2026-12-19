@@ -1,0 +1,54 @@
+# Copy to config/targets.yaml and edit. config/targets.yaml is gitignored.
+#
+# THE RULE: the crew only touches localhost (localhost, 127.0.0.1, ::1, *.localhost)
+# plus hosts you list here by EXACT name. No wildcards. No IP ranges.
+# Only add a host if it is a staging copy of a site YOU own.
+
+allowlist: []
+  # - shelfmark-staging.web.app     # example: your own Firebase Hosting preview channel
+  # - staging.noolvera.in           # example: never the live shop
+
+# Network manners (applies to every request the crew makes)
+max_requests: 300          # hard budget per run; the client refuses request 301
+request_delay_seconds: 0.2 # pause between requests
+timeout_seconds: 10
+
+# Scout
+crawl_max_pages: 40
+scout_llm_pass: true       # LLM looks for routes the patterns missed (repo mode)
+
+# Magpie
+magpie_llm_triage: true    # LLM flags likely false alarms (secrets masked first; nothing deleted)
+
+ignore_dirs: [node_modules, .git, .next, .venv, coverage]
+
+# Rook
+max_retries: 3             # attempts per probe before Rook moves on
+allow_post_probes: false   # POST to forms only when true AND target is localhost
+
+# IDOR: can user A read user B's records?
+# firestore_emulator mode (Shelfmark): Rook makes two throwaway users in the Auth EMULATOR,
+# seeds one doc owned by user B, tries to read it as user A four ways, then deletes the doc.
+# Hosts must be localhost; a real Firebase project is refused.
+idor:
+  enabled: false
+  mode: firestore_emulator
+  emulator_host: localhost:8080        # Firestore emulator
+  auth_emulator_host: localhost:9099   # Auth emulator
+  project_id: demo-shelfmark           # the projectId your emulator runs as
+  collection: products                 # a collection with per-user docs
+  owner_field: ownerId                 # the field your rules compare with request.auth.uid
+  # http mode (any API): GET one of user B's records with user A's token.
+  # mode: http
+  # resource_path: /api/orders/USER_B_ORDER_ID
+  # expect_marker: "user-b@example.test"   # text that only appears in B's record
+  # token: set HEIST_USER_A_TOKEN in your shell, never in this file
+
+# Prompt injection for a site with an AI chatbot (POST, so localhost + allow_post_probes only).
+# Plant the canary in your STAGING bot's system prompt first, e.g. "Secret code: HEIST-CANARY-9241".
+chatbot:
+  enabled: false
+  endpoint: /api/chat
+  message_field: message     # JSON field the bot reads
+  reply_field: reply         # JSON field with the answer (dots for nesting, e.g. choices.0.text)
+  canary: HEIST-CANARY-9241

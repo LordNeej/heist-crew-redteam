@@ -65,6 +65,22 @@ class ScopedClient:
             headers={"User-Agent": "heist-crew/0.1 (self-owned red team; staging only)"},
         )
 
+    def set_target(self, url: str | None) -> None:
+        """Point a client that started with no target at one (LangGraph Studio passes it as input).
+
+        The URL goes through check_url first. Once a target is set it can't be swapped for
+        another one mid-run: a new case needs a new run.
+        """
+        if not url:
+            return
+        check_url(url, self.settings)
+        if self.base_url is None:
+            self.base_url = url
+        elif self.base_url.rstrip("/") != url.rstrip("/"):
+            raise OutOfScopeError(
+                f"This crew is already on {self.base_url}; start a new run (new thread) for {url}."
+            )
+
     def url(self, path_or_url: str) -> str:
         if urlparse(path_or_url).scheme in ("http", "https"):
             return path_or_url  # absolute: still checked against scope in request()

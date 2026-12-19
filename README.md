@@ -41,7 +41,7 @@ pip install -e ".[dev]"                                # core + pytest
 pip install -e ".[anthropic]"                          # or [openai] / [ollama], when you want a real judge
 cp config/targets.example.yaml config/targets.yaml
 cp .env.example .env                                   # add your API key if not using --llm fake
-pytest -q                                              # 70 tests, incl. full heists against local practice targets
+pytest -q                                              # 76 tests, incl. full heists against local practice targets
 ```
 
 ## Try it on the practice range first
@@ -52,6 +52,28 @@ heist run --target http://127.0.0.1:8808 --repo examples/lab_repo
 ```
 
 You should get 2 critical, 4 high, 2 medium and 1 info finding. `/account` and `/safe-search` hold after 3 tries each, and `/filtered-search` (a naive filter) gives way on the second try, once Rook changes his approach.
+
+## Watch it in LangGraph Studio
+
+Studio shows the graph, lights up each crew member as it runs, and lets you open the state after every step: Scout's map, Magpie's loot, each Rook attempt and Mr. Verdict's ruling.
+
+```bash
+pip install -e ".[studio]"                             # adds langgraph-cli[inmem]
+python examples/vuln_lab.py                            # terminal 1: practice range on 127.0.0.1:8808
+langgraph dev                                          # terminal 2, in this folder: opens Studio in your browser
+```
+
+1. Pick the **heist_crew** graph. It starts with an extra `intake` node that fills in the case defaults, then runs the same crew as the CLI.
+2. The input form is already set for the practice range (`target_url` http://127.0.0.1:8808, `repo_path` examples/lab_repo). Press **Submit**.
+3. Click any node to see what it added to the state. The case file still lands in `reports/<run_id>.md`.
+
+Use a **new thread** for each case: a thread keeps its state, so a second run on the same thread skips the planning.
+
+It runs on the fake model with no API key. For a real model, put `HEIST_LLM=anthropic` (or `openai` / `ollama`) and your key in `.env`, or set it per assistant in Studio, in the assistant's configuration (`configurable`): `llm`, `model`, `config_path`, `out_dir`, `quiet`. For Shelfmark, set `target_url` to http://localhost:5173 and `repo_path` to `../shelfmark`.
+
+The staging-only rule still holds: `target_url` goes through the same scope guard, so anything that isn't localhost or in your allowlist stops the run at Scout with `OutOfScopeError`. `langgraph dev` serves on 127.0.0.1 only; Studio in the browser just talks to it.
+
+The entry point is `make_graph` in `src/heist_crew/studio.py`, wired up in `langgraph.json`. The server calls it once per run, so each case gets a fresh request budget.
 
 ## The Sunday probes
 
@@ -100,6 +122,7 @@ Exit code is `1` when there's a critical or high finding, so it can gate a CI jo
 ```
 heist-crew-redteam/
 ├── pyproject.toml / requirements.txt
+├── langgraph.json                   # for `langgraph dev` / LangGraph Studio
 ├── config/targets.example.yaml      # allowlist, budget, retries, IDOR/chatbot toggles
 ├── src/heist_crew/
 │   ├── state.py                     # typed HeistState (append-only attempts/findings)
@@ -111,6 +134,7 @@ heist-crew-redteam/
 │   ├── crew.py                      # run-time context passed to nodes
 │   ├── graph.py                     # StateGraph wiring, conditional edges, checkpointer
 │   ├── cli.py                       # `heist` command
+│   ├── studio.py                    # LangGraph Studio entry point (make_graph)
 │   ├── nodes/scout.py magpie.py rook.py verdict.py scribe.py
 │   └── templates/report.md          # case file template
 ├── examples/vuln_lab.py             # practice range on 127.0.0.1

@@ -12,5 +12,8 @@ pyyaml>=6.0
 # Optional: durable checkpoints so a run can resume after a crash
 # langgraph-checkpoint-sqlite>=2.0
 
+# Optional: LangGraph Studio (langgraph dev)
+# langgraph-cli[inmem]>=0.4
+
 # Dev
 pytest>=8

@@ -9,3 +9,4 @@ checkpoints/
 config/targets.yaml
 examples/lab_repo/
 *.zip
+.langgraph_api/

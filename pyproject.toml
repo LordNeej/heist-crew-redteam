@@ -20,6 +20,7 @@ anthropic = ["langchain-anthropic>=0.3"]
 openai = ["langchain-openai>=0.3"]
 ollama = ["langchain-ollama>=0.2"]
 sqlite = ["langgraph-checkpoint-sqlite>=2.0"]
+studio = ["langgraph-cli[inmem]>=0.4"]
 dev = ["pytest>=8"]
 
 [project.scripts]
